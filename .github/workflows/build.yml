@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 env:
   # 原厂 GKI 5.4.210 kernel（从 boot_a.img 里 4096 起、38,375,936 B 那段导出）
   KERNEL_URL: https://aka.doubaocdn.com/s/NYBeMterij
@@ -55,12 +58,11 @@ jobs:
             SHA256SUMS.txt
 
       - name: Release
-        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
           TAG="owrt-${{ github.run_id }}"
           gh release create "$TAG" boot_openwrt.img ramdisk.cpio.gz SHA256SUMS.txt \
             --title "CP3NV1 OpenWrt boot $TAG" \
-            --notes "kernel=stock GKI 5.4.210 / rootfs=OpenWrt 24.10.2 armsr-armv8 / 直刷 boot_a，原厂备份可回滚"
+            --notes "kernel=stock GKI 5.4.210 / rootfs=OpenWrt 24.10.2 armsr-armv8 / 直刷 boot_a，原厂备份可回滚" \
+            || echo "release 失败（产物已在 artifact 里）"

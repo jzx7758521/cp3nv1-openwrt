@@ -1,0 +1,10 @@
+#!/bin/sh
+# procd 下的兜底模块加载（/init 已做过一遍，modprobe 幂等）
+START=10
+USE_PROCD=1
+
+start_service() {
+	for m in sprd-dma virt-dma sprd-ion unisoc-iommu sprd-gsp mipi_driver sprd_mipi pwm-sprd sprd-drm; do
+		modprobe "$m" 2>/dev/null
+	done
+}

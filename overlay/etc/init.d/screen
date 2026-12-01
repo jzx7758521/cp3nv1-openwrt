@@ -1,0 +1,14 @@
+#!/bin/sh
+# procd 下的兜底启动（/init 已经在早期拉起了，这里只防止它没起）
+START=99
+USE_PROCD=1
+
+start_service() {
+	[ -f /tmp/screen-status.pid ] && kill -0 "$(cat /tmp/screen-status.pid)" 2>/dev/null && return 0
+	procd_open_instance
+	procd_set_param command /usr/sbin/screen-status
+	procd_set_param respawn 3600 5 0
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}

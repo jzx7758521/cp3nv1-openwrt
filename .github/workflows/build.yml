@@ -9,11 +9,8 @@ permissions:
   contents: write
 
 env:
-  # 原厂 GKI 5.4.210 kernel（从 boot_a.img 里 4096 起、38,375,936 B 那段导出）
   KERNEL_URL: https://aka.doubaocdn.com/s/NYBeMterij
-  # 原厂 vendor_boot ramdisk 里 163 个 .ko（tar.gz，4.5 MB）
   MODULES_URL: https://aka.doubaocdn.com/s/vm7L5gSGLw
-  # OpenWrt 24.10.2 armsr/armv8 官方 rootfs（aarch64，通用）
   OWRT_ROOTFS_URL: https://downloads.openwrt.org/releases/24.10.2/targets/armsr/armv8/openwrt-24.10.2-armsr-armv8-rootfs.tar.gz
 
 jobs:
@@ -40,8 +37,21 @@ jobs:
           curl -fL --retry 3 --retry-delay 5 -o openwrt-rootfs.tar.gz "$OWRT_ROOTFS_URL"
           ls -lh kernel.bin modules.tgz openwrt-rootfs.tar.gz
 
+      # 失败时把构建日志 commit 回仓库，方便离线看（authless 读不到 Actions 日志）
       - name: Build ramdisk
-        run: bash scripts/build_ramdisk.sh
+        run: |
+          set +e
+          bash -x scripts/build_ramdisk.sh 2>&1 | tee build.log
+          st=${PIPESTATUS[0]}
+          echo "build_ramdisk exit=$st"
+          if [ "$st" -ne 0 ]; then
+            git config user.name  "ci-bot"
+            git config user.email "ci-bot@users.noreply.github.com"
+            git add build.log
+            git commit -m "ci: build_ramdisk log (run ${{ github.run_id }})" || true
+            git push || true
+            exit 1
+          fi
 
       - name: Repack boot.img
         run: |
@@ -65,4 +75,4 @@ jobs:
           gh release create "$TAG" boot_openwrt.img ramdisk.cpio.gz SHA256SUMS.txt \
             --title "CP3NV1 OpenWrt boot $TAG" \
             --notes "kernel=stock GKI 5.4.210 / rootfs=OpenWrt 24.10.2 armsr-armv8 / 直刷 boot_a，原厂备份可回滚" \
-            || echo "release 失败（产物已在 artifact 里）"
+            || echo "release 失败（产物在 artifact 里）"

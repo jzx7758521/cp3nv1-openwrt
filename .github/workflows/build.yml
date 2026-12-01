@@ -23,8 +23,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            curl cpio gzip xz-utils kmod gcc-aarch64-linux-gnu python3-pip fonts-dejavu-core
+            curl cpio gzip xz-utils kmod \
+            gcc-aarch64-linux-gnu libc6-dev-arm64-cross binutils-aarch64-linux-gnu \
+            python3-pip fonts-dejavu-core
           python3 -m pip install --break-system-packages pillow
+          aarch64-linux-gnu-gcc -dumpmachine
+          ls /usr/aarch64-linux-gnu/include/stdio.h
 
       - name: Fetch inputs
         run: |
@@ -37,7 +41,6 @@ jobs:
           curl -fL --retry 3 --retry-delay 5 -o openwrt-rootfs.tar.gz "$OWRT_ROOTFS_URL"
           ls -lh kernel.bin modules.tgz openwrt-rootfs.tar.gz
 
-      # 失败时把构建日志 commit 回仓库，方便离线看（authless 读不到 Actions 日志）
       - name: Build ramdisk
         run: |
           set +e

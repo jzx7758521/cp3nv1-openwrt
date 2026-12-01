@@ -1,0 +1,33 @@
++ set -euo pipefail
++ KV=5.4.210-android12-9-g5ba7e78de5c6
++ STAGE=stage
++ OUT=ramdisk.cpio.gz
++ ROOTFS_TAR=openwrt-rootfs.tar.gz
++ MODDIR=modules
++ sudo rm -rf stage
++ mkdir -p stage
++ echo '== 1. 解 OpenWrt rootfs'
+== 1. 解 OpenWrt rootfs
++ sudo tar -xzf openwrt-rootfs.tar.gz -C stage
+++ id -u
+++ id -g
++ sudo chown -R 1001:1001 stage
++ echo '== 2. 放原厂模块到 /lib/modules/5.4.210-android12-9-g5ba7e78de5c6 并建 modules.dep'
+== 2. 放原厂模块到 /lib/modules/5.4.210-android12-9-g5ba7e78de5c6 并建 modules.dep
++ sudo mkdir -p stage/lib/modules/5.4.210-android12-9-g5ba7e78de5c6
++ sudo cp -a modules/aes-ce-ccm.ko modules/aes-neon-blk.ko modules/agdsp_access.ko modules/agn_ump9620_fast_charger.ko modules/apsys-dvfs.ko modules/arc4.ko modules/asix.ko modules/audio-dsp-dump.ko modules/audio-pipe.ko modules/audio_mem.ko modules/audio_sipc.ko modules/ax88179_178a.ko modules/bq2560x-charger.ko modules/bq2597x-charger.ko modules/chipone-tddi-icnl9916.ko modules/clk-sprd.ko modules/core.ko modules/dwc3-sprd-core.ko modules/dwc3-sprd.ko modules/eta6937-charger.ko modules/extcon-usb-gpio.ko modules/flash_ic_ocp8137.ko modules/flash_ic_sgm37891.ko modules/focaltech_ft8756_spi_ts.ko modules/fts_ts.ko modules/ghash-ce.ko modules/gpio-eic-sprd.ko modules/gpio-pmic-eic-sprd.ko modules/gpio-sprd.ko modules/gpio.ko modules/i2c-sprd-hw.ko modules/i2c-sprd.ko modules/ion_cma_heap.ko modules/ion_ipc_trusty.ko modules/jpg.ko modules/kfifo_buf.ko modules/leds-sc27xx-bltc.ko modules/ledtrig-pattern.ko modules/mcdt_hw_r2p0.ko modules/microarray_fp.ko modules/mipi_driver.ko modules/misc_sprd_uid.ko modules/mmc_hsq.ko modules/mmc_swcq.ko modules/modem_frequency_band.ko modules/nvmem-sc27xx-efuse.ko modules/nvmem_sprd_efuse.ko modules/nvt_nt36xxx_spi_ts.ko modules/phy-sprd-commonphy.ko modules/phy-sprd-usb31-qogirn6pro.ko modules/pinctrl-sprd-qogirn6pro.ko modules/pinctrl-sprd.ko modules/pinctrl.ko modules/ptn38003a-i2c.ko modules/pwm-sprd.ko modules/rpmb.ko modules/rtc-sc27xx.ko modules/sblock_bridge.ko modules/sbuf_bridge.ko modules/sc27xx-poweroff.ko modules/sc27xx-vibra.ko modules/sc27xx_adc.ko modules/sc27xx_fuel_gauge.ko modules/sc27xx_pd.ko modules/sc27xx_typec.ko modules/sdhci-sprd.ko modules/sensorhub.ko modules/seth.ko modules/sfp_core.ko modules/sgm41513-charger.ko modules/sha1-ce.ko modules/silead_fp.ko modules/sipa-core.ko modules/sipa-dele.ko modules/sipa-sys.ko modules/sipa_eth.ko modules/sipa_usb.ko modules/sipc-core.ko modules/sipx.ko modules/slog_bridge.ko modules/snd-soc-sprd-card.ko modules/snd-soc-sprd-codec-aw87xxx.ko modules/snd-soc-sprd-codec-ump9620-power-dev.ko modules/snd-soc-sprd-codec-ump9620-power.ko modules/snd-soc-sprd-codec-ump9620.ko modules/snd-soc-sprd-dai.ko modules/snd-soc-sprd-dummy-codec.ko modules/snd-soc-sprd-pa-ucp1301.ko modules/snd-soc-sprd-pdm-r2p0.ko modules/snd-soc-sprd-tdm.ko modules/snd-soc-sprd-vbc-fe.ko modules/snd-soc-sprd-vbc-v4.ko modules/snd-soc-unisoc-dp-codec.ko modules/spi-sprd-adi.ko modules/spi-sprd.ko modules/spipe.ko modules/spool.ko modules/sprd-bc1p2.ko modules/sprd-charger-manager.ko modules/sprd-compr-2stage-dma.ko modules/sprd-cpufreq-public.ko modules/sprd-cpufreq-v2.ko modules/sprd-dma.ko modules/sprd-dmaengine-pcm.ko modules/sprd-drm.ko modules/sprd-gsp.ko modules/sprd-ion.ko modules/sprd-pamu3.ko modules/sprd-platform-pcm-routing.ko modules/sprd-sipc-virt-bus.ko modules/sprd-ump96xx-spi.ko modules/sprd-vpu-pw-domain.ko modules/sprd_7sreset.ko modules/sprd_apipe.ko modules/sprd_audcp_boot.ko modules/sprd_audcp_dvfs.ko modules/sprd_battery_info.ko modules/sprd_camera.ko modules/sprd_camsys_pw_domain.ko modules/sprd_cpp.ko modules/sprd_flash_drv.ko modules/sprd_hwspinlock.ko modules/sprd_manufacturer_model.ko modules/sprd_mipi.ko modules/sprd_modem_loader.ko modules/sprd_pdbg.ko modules/sprd_pmic_syscon.ko modules/sprd_power_manager.ko modules/sprd_power_stat.ko modules/sprd_sensor.ko modules/sprd_shm.ko modules/sprd_sip_svc.ko modules/sprd_soc_id.ko modules/sprd_systimer.ko modules/sprd_tcpm.ko modules/sprd_time_sync.ko modules/sprd_time_sync_cp.ko modules/sprd_typec_displayport.ko modules/sprd_usbm.ko modules/sprd_wdt_fiq.ko modules/sy65153_wireless_charger.ko modules/synaptics_td4320_spi_ts.ko modules/trusty-ipc.ko modules/trusty-irq.ko modules/trusty-log.ko modules/trusty-pm.ko modules/trusty-tui.ko modules/trusty-virtio.ko modules/trusty.ko modules/twofish_common.ko modules/twofish_generic.ko modules/ufs-sprd-qogirn6pro.ko modules/ump9620-regulator.ko modules/ump9621-regulator.ko modules/ums9620-clk.ko modules/unisoc-iommu.ko modules/unisoc-mailbox.ko modules/usb_f_vser.ko modules/virt-dma.ko modules/voice_trigger_irq.ko modules/vpu.ko modules/zram.ko modules/zsmalloc.ko stage/lib/modules/5.4.210-android12-9-g5ba7e78de5c6/
++ sudo depmod -b stage 5.4.210-android12-9-g5ba7e78de5c6
+++ ls stage/lib/modules/5.4.210-android12-9-g5ba7e78de5c6
+++ grep -c .ko
++ echo '   模块数: 163'
+   模块数: 163
++ echo '== 3. 编译状态页（静态 aarch64）'
+== 3. 编译状态页（静态 aarch64）
++ python3 status/gen_font.py
+font8x16.h 已生成
++ aarch64-linux-gnu-gcc -O2 -Wall -static -o stage/usr/sbin/screen-status status/screen_status.c
+In file included from status/screen_status.c:4:
+/usr/include/stdio.h:28:10: fatal error: bits/libc-header-start.h: No such file or directory
+   28 | #include <bits/libc-header-start.h>
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~
+compilation terminated.

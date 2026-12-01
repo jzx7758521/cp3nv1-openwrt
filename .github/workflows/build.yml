@@ -1,0 +1,66 @@
+name: Build OpenWrt boot image (CP3NV1)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+env:
+  # 原厂 GKI 5.4.210 kernel（从 boot_a.img 里 4096 起、38,375,936 B 那段导出）
+  KERNEL_URL: https://aka.doubaocdn.com/s/NYBeMterij
+  # 原厂 vendor_boot ramdisk 里 163 个 .ko（tar.gz，4.5 MB）
+  MODULES_URL: https://aka.doubaocdn.com/s/vm7L5gSGLw
+  # OpenWrt 24.10.2 armsr/armv8 官方 rootfs（aarch64，通用）
+  OWRT_ROOTFS_URL: https://downloads.openwrt.org/releases/24.10.2/targets/armsr/armv8/openwrt-24.10.2-armsr-armv8-rootfs.tar.gz
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            curl cpio gzip xz-utils kmod gcc-aarch64-linux-gnu python3-pip fonts-dejavu-core
+          python3 -m pip install --break-system-packages pillow
+
+      - name: Fetch inputs
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-delay 5 -o kernel.bin "$KERNEL_URL"
+          [ "$(stat -c%s kernel.bin)" = "38375936" ] || { echo "kernel 尺寸不对: $(stat -c%s kernel.bin)"; exit 1; }
+          curl -fL --retry 3 --retry-delay 5 -o modules.tgz "$MODULES_URL"
+          mkdir -p modules && tar -xzf modules.tgz -C modules
+          echo "模块数: $(ls modules/*.ko | wc -l)"
+          curl -fL --retry 3 --retry-delay 5 -o openwrt-rootfs.tar.gz "$OWRT_ROOTFS_URL"
+          ls -lh kernel.bin modules.tgz openwrt-rootfs.tar.gz
+
+      - name: Build ramdisk
+        run: bash scripts/build_ramdisk.sh
+
+      - name: Repack boot.img
+        run: |
+          set -euo pipefail
+          python3 scripts/repack_boot.py --kernel kernel.bin --ramdisk ramdisk.cpio.gz --out boot_openwrt.img
+          sha256sum boot_openwrt.img ramdisk.cpio.gz | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cp3nv1-openwrt-boot
+          path: |
+            boot_openwrt.img
+            ramdisk.cpio.gz
+            SHA256SUMS.txt
+
+      - name: Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="owrt-${{ github.run_id }}"
+          gh release create "$TAG" boot_openwrt.img ramdisk.cpio.gz SHA256SUMS.txt \
+            --title "CP3NV1 OpenWrt boot $TAG" \
+            --notes "kernel=stock GKI 5.4.210 / rootfs=OpenWrt 24.10.2 armsr-armv8 / 直刷 boot_a，原厂备份可回滚"
